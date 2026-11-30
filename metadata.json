@@ -1,0 +1,6 @@
+{
+  "name": "IronPulse — PPL & Fuel Tracker",
+  "description": "Precision Push-Pull-Legs workout logger and tactile egg & meat protein tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

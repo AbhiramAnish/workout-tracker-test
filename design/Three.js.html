@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+<!-- STITCH_THREEJS_START:ANIMATION_11 class="fixed inset-0 w-full h-full bg-transparent" -->
+<div class="fixed inset-0 w-full h-full bg-transparent" style="display:block;">
+<script src="https://ajax.googleapis.com/ajax/libs/threejs/r125/three.min.js"></script>
+<div id="threejs-container-ANIMATION_11" style="width:100%;height:100%"></div>
+<script>
+(function() {
+  const container = document.getElementById('threejs-container-ANIMATION_11');
+  const devicePixelRatio = window.devicePixelRatio || 1;
+  # IRONPULSE — Next.js (App Router) Complete Codebase Export
+
+This guide provides the complete, production-ready directory architecture and code for the **IRONPULSE** PPL & Egg/Meat Nutrition Tracker, configured specifically for **Next.js 14+ (App Router)** with **TypeScript**, **Tailwind CSS**, and **Server/Client Components**.
+
+---
+
+## 1. Project Directory Structure
+
+```text
+ironpulse/
+├── app/
+│   ├── layout.tsx              # Root layout with fonts, metadata & dark background
+│   ├── page.tsx                # Redirects / to /today
+│   ├── today/
+│   │   └── page.tsx            # Today's PPL Workout & Fuel Log (Screen 1)
+│   ├── fuel/
+│   │   └── page.tsx            # Egg & Meat Rapid Macro Logger (Screen 2)
+│   ├── schedule/
+│   │   └── page.tsx            # PPL Routine & Rest Day Planner (Screen 3)
+│   ├── history/
+│   │   └── page.tsx            # Weekly History & Adherence Calendar (Screen 4)
+│   └── globals.css             # Tailwind imports & Obsidian design tokens
+├── components/
+│   ├── AppHeader.tsx           # Persistent top header bar with date & avatar
+│   ├── BottomNav.tsx           # Persistent mobile bottom tab navigation
+│   ├── RestTimerPill.tsx       # Floating active rest interval countdown pill
+│   ├── EggCounter.tsx          # Tactile egg incrementer (Whole vs. Whites)
+│   └── MeatSlider.tsx          # Gram slider with palm-portion references
+├── types/
+│   └── workout.ts              # TypeScript models for sets, fuel, and splits
+├── tailwind.config.ts          # Tailwind theme config with Kinetic Obsidian tokens
+├── next.config.mjs             # Next.js configuration
+├── package.json
+└── tsconfig.json
+```
+
+---
+
+## 2. Configuration Files
+
+### `tailwind.config.ts`
+```typescript
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  darkMode: 'class',
+  content: [
+    './app/**/*.{js,ts,jsx,tsx,mdx}',
+    './components/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
+  theme: {
+    extend: {
+      colors: {
+        obsidian: {
+          950: '#060e20',
+          900: '#0b1326', // Base dark background
+          800: '#131b2e', // Elevated container
+          700: '#1c2640', // Border & subtle surface
+          600: '#273454',
+          500: '#38486f',
+        },
+        brand: {
+          primary: '#10b981',      // Emerald high-energy accent
+          primaryLight: '#34d399',
+          amber: '#f59e0b',        // Rest day & egg yolk accent
+          amberLight: '#fbbf24',
+        },
+      },
+      fontFamily: {
+        condensed: ['var(--font-barlow-condensed)', 'sans-serif'],
+        sans: ['var(--font-inter)', 'sans-serif'],
+      },
+    },
+  },
+  plugins: [],
+};
+
+export default config;
+```
+
+### `types/workout.ts`
+```typescript
+export type SplitType = 'PUSH' | 'PULL' | 'LEGS' | 'REST';
+
+export interface ExerciseSet {
+  setNumber: number;
+  previousWeightKg: number;
+  previousReps: number;
+  weightKg: number;
+  reps: number;
+  rpe?: number;
+  completed: boolean;
+}
+
+export interface ExerciseItem {
+  id: string;
+  name: string;
+  targetMuscleGroup: string;
+  restDurationSeconds: number;
+  sets: ExerciseSet[];
+}
+
+export interface FuelEntry {
+  wholeEggs: number;
+  eggWhites: number;
+  chickenGrams: number;
+  beefGrams: number;
+  targetProteinGrams: number;
+}
+
+export interface DayScheduleItem {
+  dayName: string;
+  dayNumber: number;
+  split: SplitType;
+  splitLabel: string;
+  isToday?: boolean;
+  proteinHit?: boolean;
+}
+```
+
+---
+
+## 3. Root Layout & Global Styles
+
+### `app/globals.css`
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #0b1326;
+  color: #f1f5f9;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+```
+
+### `app/layout.tsx`
+```tsx
+import type { Metadata, Viewport } from 'next';
+import { Inter, Barlow_Condensed } from 'next/font/google';
+import './globals.css';
+import { AppHeader } from '@/components/AppHeader';
+import { BottomNav } from '@/components/BottomNav';
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['400', '600', '700', '800', '900'],
+  variable: '--font-barlow-condensed',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  title: 'IRONPULSE — PPL & Protein Tracker',
+  description: 'Precision Push-Pull-Legs workout logger and tactile egg & meat nutrition tracker.',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  themeColor: '#0b1326',
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" className={`dark ${inter.variable} ${barlowCondensed.variable}`}>
+      <body className="min-h-screen bg-obsidian-900 font-sans text-slate-100 flex justify-center antialiased">
+        <div className="w-full max-w-md min-h-screen flex flex-col relative border-x border-obsidian-800 bg-obsidian-900 pb-24 shadow-2xl">
+          <AppHeader />
+          <main className="flex-1 overflow-y-auto">{children}</main>
+          <BottomNav />
+        </div>
+      </body>
+    </html>
+  );
+}
+```
+
+### `app/page.tsx`
+```tsx
+import { redirect } from 'next/navigation';
+
+export default function HomePage() {
+  redirect('/today');
+}
+```
+
+---
+
+## 4. Shared Shell & UI Components
+
+### `components/AppHeader.tsx`
+```tsx
+'use client';
+
+import React from 'react';
+
+export const AppHeader: React.FC = () => {
+  return (
+    <header className="sticky top-0 z-40 bg-obsidian-900/95 backdrop-blur-md px-5 py-3.5 border-b border-obsidian-800 flex items-center justify-between">
+      <div className="flex items-center gap-2.5">
+        <div className="w-8 h-8 rounded-lg bg-brand-primary flex items-center justify-center font-black text-obsidian-950 text-base font-condensed tracking-tighter shadow-md shadow-brand-primary/20">
+          IP
+        </div>
+        <div>
+          <span className="font-condensed font-black tracking-wider text-lg uppercase text-white block leading-tight">
+            IRONPULSE
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-widest text-brand-primary block leading-none">
+            PPL PROTOCOL
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 bg-obsidian-800 px-3 py-1 rounded-full border border-obsidian-700/80 text-xs font-mono text-slate-300">
+          <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
+          <span>Thu, Oct 24</span>
+        </div>
+        <div className="w-7 h-7 rounded-full bg-obsidian-700 border border-brand-primary/40 flex items-center justify-center text-xs font-bold text-slate-200">
+          JD
+        </div>
+      </div>
+    </header>
+  );
+};
+```
+
+### `components/BottomNav.tsx`
+```tsx
+'use client';
+
+import React from 'react';
+import Link from 'next/navigation';
+import { usePathname } from 'next/navigation';
+
+export const BottomNav: React.FC = () => {
+  const pathname = usePathname();
+
+  const links = [
+    {
+      href: '/today',
+      label: 'LOG',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" />
+        </svg>
+      ),
+    },
+    {
+      href: '/schedule',
+      label: 'SCHEDULE',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      ),
+    },
+    {
+      href: '/history',
+      label: 'HISTORY',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+    },
+    {
+      href: '/fuel',
+      label: 'FUEL',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+        </svg>
+      ),
+    },
+  ];
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-obsidian-900/95 backdrop-blur-md border-t border-obsidian-700/80 px-6 py-2.5 flex justify-between items-center z-50">
+      {links.map((tab) => {
+        const isActive = pathname === tab.href;
+        return (
+          <a
+            key={tab.href}
+            href={tab.href}
+            className={`flex flex-col items-center gap-1 transition-colors ${
+              isActive ? 'text-brand-primary' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            {tab.icon}
+            <span className="font-condensed tracking-wider text-[11px] font-bold">
+              {tab.label}
+            </span>
+            {isActive && <div className="w-1 h-1 rounded-full bg-brand-primary -mt-0.5" />}
+          </a>
+        );
+      })}
+    </nav>
+  );
+};
+```
+
+---
+
+## 5. Route Pages
+
+### `app/today/page.tsx` (Screen 1: Live Workout & Fuel Log)
+```tsx
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { ExerciseItem, FuelEntry } from '@/types/workout';
+
+export default function TodayLogPage() {
+  const [fuel, setFuel] = useState<FuelEntry>({
+    wholeEggs: 6,
+    eggWhites: 0,
+    chickenGrams: 350,
+    beefGrams: 200,
+    targetProteinGrams: 200,
+  });
+
+  const proteinFromEggs = fuel.wholeEggs * 6 + fuel.eggWhites * 3.6;
+  const proteinFromMeat = fuel.chickenGrams * 0.31 + fuel.beefGrams * 0.26;
+  const totalProtein = Math.round(proteinFromEggs + proteinFromMeat);
+  const proteinPct = Math.min(100, Math.round((totalProtein / fuel.targetProteinGrams) * 100));
+
+  const [restSeconds, setRestSeconds] = useState(69);
+  const [isResting, setIsResting] = useState(true);
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isResting && restSeconds > 0) {
+      timer = setInterval(() => setRestSeconds((p) => p - 1), 1000);
+    }
+    return () => clearInterval(timer);
+  }, [isResting, restSeconds]);
+
+  const [exercises, setExercises] = useState<ExerciseItem[]>([
+    {
+      id: 'ex-1',
+      name: 'BARBELL INCLINE BENCH PRESS',
+      targetMuscleGroup: 'Upper Chest',
+      restDurationSeconds: 90,
+      sets: [
+        { setNumber: 1, previousWeightKg: 80, previousReps: 10, weightKg: 82.5, reps: 10, completed: true },
+        { setNumber: 2, previousWeightKg: 80, previousReps: 10, weightKg: 82.5, reps: 9, completed: true },
+        { setNumber: 3, previousWeightKg: 80, previousReps: 8, weightKg: 82.5, reps: 8, completed: false },
+        { setNumber: 4, previousWeightKg: 75, previousReps: 10, weightKg: 75.0, reps: 10, completed: false },
+      ],
+    },
+    {
+      id: 'ex-2',
+      name: 'STANDING DB OVERHEAD PRESS',
+      targetMuscleGroup: 'Shoulders',
+      restDurationSeconds: 75,
+      sets: [
+        { setNumber: 1, previousWeightKg: 26, previousReps: 10, weightKg: 28.0, reps: 10, completed: false },
+        { setNumber: 2, previousWeightKg: 26, previousReps: 9, weightKg: 28.0, reps: 8, completed: false },
+        { setNumber: 3, previousWeightKg: 24, previousReps: 12, weightKg: 26.0, reps: 10, completed: false },
+      ],
+    },
+  ]);
+
+  const toggleSet = (exIdx: number, sIdx: number) => {
+    const updated = [...exercises];
+    updated[exIdx].sets[sIdx].completed = !updated[exIdx].sets[sIdx].completed;
+    setExercises(updated);
+    if (updated[exIdx].sets[sIdx].completed) {
+      setRestSeconds(updated[exIdx].restDurationSeconds);
+      setIsResting(true);
+    }
+  };
+
+  return (
+    <div className="pb-16">
+      {/* Session Title Strip */}
+      <div className="px-5 pt-4 pb-3 border-b border-obsidian-800">
+        <div className="flex items-center justify-between text-xs tracking-wider font-mono text-slate-400 mb-1">
+          <span className="flex items-center gap-1.5 text-brand-primary">
+            <span className="w-2 h-2 rounded-full bg-brand-primary animate-pulse" />
+            LIVE WORKOUT
+          </span>
+          <span className="bg-obsidian-800 px-2 py-0.5 rounded border border-obsidian-700">
+            ⏱ 42m elapsed
+          </span>
+        </div>
+        <h1 className="text-2xl font-condensed font-extrabold uppercase text-white tracking-wide">
+          PUSH A — CHEST, SHOULDERS & TRICEPS
+        </h1>
+
+        {/* Dynamic Protein Goal Progress */}
+        <div className="mt-3 bg-obsidian-800/80 rounded-lg p-3 border border-obsidian-700/60">
+          <div className="flex justify-between items-center text-xs font-mono mb-1.5">
+            <span className="text-brand-amber font-semibold">
+              ⚡ Protein Intake: {totalProtein}g / {fuel.targetProteinGrams}g
+            </span>
+            <span className="text-brand-primary font-bold">{proteinPct}%</span>
+          </div>
+          <div className="w-full bg-obsidian-950 h-2 rounded-full overflow-hidden">
+            <div className="bg-brand-primary h-full transition-all duration-300" style={{ width: `${proteinPct}%` }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Egg & Meat Counter */}
+      <div className="p-4 mx-4 my-4 bg-obsidian-800 rounded-xl border border-obsidian-700/80">
+        <div className="flex justify-between items-center mb-3">
+          <h2 className="text-sm font-condensed font-bold tracking-wider uppercase text-slate-300">
+            🍳 QUICK FUEL STEPPER
+          </h2>
+          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-brand-primary/10 text-brand-primary border border-brand-primary/30">
+            High Precision
+          </span>
+        </div>
+
+        <div className="bg-obsidian-900 p-3 rounded-lg border border-obsidian-700/50 mb-2.5 flex items-center justify-between">
+          <div>
+            <div className="text-sm font-bold text-slate-200">Whole Eggs</div>
+            <div className="text-xs text-slate-400 font-mono">~{fuel.wholeEggs * 6}g Protein</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setFuel((f) => ({ ...f, wholeEggs: Math.max(0, f.wholeEggs - 1) }))}
+              className="w-8 h-8 rounded bg-obsidian-800 text-slate-300 font-mono hover:bg-obsidian-700"
+            >
+              -1
+            </button>
+            <span className="font-condensed text-xl font-bold text-brand-amber px-2">{fuel.wholeEggs}</span>
+            <button
+              onClick={() => setFuel((f) => ({ ...f, wholeEggs: f.wholeEggs + 1 }))}
+              className="px-2.5 py-1 rounded bg-brand-primary text-obsidian-950 font-bold text-xs hover:bg-brand-primaryLight"
+            >
+              +1 Egg
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-obsidian-900 p-3 rounded-lg border border-obsidian-700/50 flex items-center justify-between">
+          <div>
+            <div className="text-sm font-bold text-slate-200">Chicken Breast</div>
+            <div className="text-xs text-slate-400 font-mono">~{Math.round(fuel.chickenGrams * 0.31)}g Protein</div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-condensed text-xl font-bold text-brand-primary mr-1">{fuel.chickenGrams}g</span>
+            <button
+              onClick={() => setFuel((f) => ({ ...f, chickenGrams: f.chickenGrams + 50 }))}
+              className="px-2 py-1 rounded bg-obsidian-700 text-slate-200 font-mono text-xs hover:bg-obsidian-600"
+            >
+              +50g
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Exercises Table */}
+      <div className="px-4 space-y-4">
+        {exercises.map((exercise, exIdx) => (
+          <div key={exercise.id} className="bg-obsidian-800 rounded-xl border border-obsidian-700/80 overflow-hidden">
+            <div className="p-3.5 bg-obsidian-800/90 border-b border-obsidian-700/50 flex justify-between items-center">
+              <div>
+                <span className="text-[10px] font-mono tracking-widest text-brand-primary uppercase">EXERCISE {exIdx + 1}</span>
+                <h3 className="font-condensed text-lg font-bold text-white uppercase">{exercise.name}</h3>
+              </div>
+              <span className="text-xs font-mono bg-obsidian-900 text-slate-300 px-2 py-1 rounded border border-obsidian-700">
+                ⏳ {exercise.restDurationSeconds}s
+              </span>
+            </div>
+
+            <div className="p-3">
+              <div className="grid grid-cols-5 text-[11px] font-mono text-slate-400 text-center pb-2 border-b border-obsidian-700/40">
+                <span>SET</span>
+                <span>PREV</span>
+                <span>WEIGHT</span>
+                <span>REPS</span>
+                <span>DONE</span>
+              </div>
+
+              {exercise.sets.map((set, sIdx) => (
+                <div
+                  key={sIdx}
+                  className={`grid grid-cols-5 text-sm items-center text-center py-2 border-b border-obsidian-700/30 ${
+                    set.completed ? 'bg-brand-primary/5' : ''
+                  }`}
+                >
+                  <span className="font-mono text-xs font-bold text-slate-400">{set.setNumber}</span>
+                  <span className="font-mono text-xs text-slate-500">{set.previousWeightKg}kg × {set.previousReps}</span>
+                  <span className="font-mono font-bold text-white">{set.weightKg}kg</span>
+                  <span className="font-mono font-bold text-white">{set.reps}</span>
+                  <div className="flex justify-center">
+                    <button
+                      onClick={() => toggleSet(exIdx, sIdx)}
+                      className={`w-7 h-7 rounded flex items-center justify-center transition ${
+                        set.completed
+                          ? 'bg-brand-primary text-obsidian-950 font-bold'
+                          : 'border border-slate-600 text-transparent hover:border-brand-primary'
+                      }`}
+                    >
+                      ✓
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Floating Rest Countdown Bar */}
+      {isResting && (
+        <div className="fixed bottom-20 left-4 right-4 max-w-md mx-auto bg-obsidian-950/95 border border-brand-primary/50 shadow-2xl rounded-xl p-3 flex items-center justify-between z-40 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-brand-primary/10 text-brand-primary flex items-center justify-center font-bold">
+              🔄
+            </div>
+            <div>
+              <div className="text-[10px] font-mono uppercase text-slate-400">REST INTERVAL</div>
+              <div className="font-mono text-xl font-extrabold text-brand-primary">
+                {String(Math.floor(restSeconds / 60)).padStart(2, '0')}:
+                {String(restSeconds % 60).padStart(2, '0')}
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setRestSeconds((s) => s + 30)}
+              className="px-2.5 py-1.5 rounded bg-obsidian-800 border border-obsidian-700 text-xs font-mono"
+            >
+              +30s
+            </button>
+            <button
+              onClick={() => setIsResting(false)}
+              className="px-3 py-1.5 rounded bg-brand-primary text-obsidian-950 text-xs font-condensed font-bold uppercase"
+            >
+              Skip
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+### `app/fuel/page.tsx` (Screen 2: Egg & Meat Quick Logger)
+```tsx
+'use client';
+
+import React, { useState } from 'react';
+
+export default function FuelQuickLoggerPage() {
+  const [eggMode, setEggMode] = useState<'WHOLE' | 'WHITES'>('WHOLE');
+  const [wholeEggs, setWholeEggs] = useState(8);
+  const [whites, setWhites] = useState(4);
+  const [meatMode, setMeatMode] = useState<'COOKED' | 'RAW'>('COOKED');
+  const [chickenPortionGrams, setChickenPortionGrams] = useState(400);
+  const [beefPortionGrams, setBeefPortionGrams] = useState(200);
+
+  const proteinFromEggs = wholeEggs * 6 + whites * 3.6;
+  const chickenProtein = Math.round(chickenPortionGrams * 0.31);
+  const beefProtein = Math.round(beefPortionGrams * 0.26);
+  const totalLoggedProtein = Math.round(proteinFromEggs + chickenProtein + beefProtein);
+  const targetProtein = 200;
+
+  return (
+    <div className="p-4 space-y-4">
+      {/* Target Progress Card */}
+      <div className="bg-obsidian-800 rounded-xl p-4 border border-obsidian-700/80">
+        <div className="flex justify-between items-baseline">
+          <div>
+            <span className="text-3xl font-condensed font-extrabold text-brand-primary">{totalLoggedProtein}</span>
+            <span className="text-slate-400 text-lg font-condensed"> / {targetProtein}g</span>
+          </div>
+          <span className="text-xs font-mono text-brand-amber font-semibold">
+            {Math.max(0, targetProtein - totalLoggedProtein)}g NEEDED
+          </span>
+        </div>
+        <div className="w-full bg-obsidian-950 h-2.5 rounded-full overflow-hidden mt-2 flex">
+          <div style={{ width: `${((chickenProtein + beefProtein) / targetProtein) * 100}%` }} className="bg-brand-primary h-full" />
+          <div style={{ width: `${(proteinFromEggs / targetProtein) * 100}%` }} className="bg-brand-amber h-full" />
+        </div>
+      </div>
+
+      {/* Egg Stepper */}
+      <div className="bg-obsidian-800 rounded-xl p-4 border border-obsidian-700">
+        <div className="flex justify-between items-center mb-3">
+          <h2 className="font-condensed font-bold text-lg text-white uppercase">EGG INTAKE COUNTER</h2>
+          <div className="bg-obsidian-900 p-0.5 rounded-lg border border-obsidian-700 flex text-xs font-mono">
+            <button
+              onClick={() => setEggMode('WHOLE')}
+              className={`px-3 py-1 rounded ${eggMode === 'WHOLE' ? 'bg-brand-amber text-obsidian-950 font-bold' : 'text-slate-400'}`}
+            >
+              Whole
+            </button>
+            <button
+              onClick={() => setEggMode('WHITES')}
+              className={`px-3 py-1 rounded ${eggMode === 'WHITES' ? 'bg-brand-amber text-obsidian-950 font-bold' : 'text-slate-400'}`}
+            >
+              Whites
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between bg-obsidian-900 p-4 rounded-xl border border-obsidian-700/60">
+          <button
+            onClick={() => eggMode === 'WHOLE' ? setWholeEggs((w) => Math.max(0, w - 1)) : setWhites((w) => Math.max(0, w - 1))}
+            className="w-12 h-12 rounded-lg bg-obsidian-800 text-xl font-bold hover:bg-obsidian-700 active:scale-95"
+          >
+            -
+          </button>
+          <div className="text-center">
+            <div className="text-4xl font-condensed font-black text-brand-amber">
+              {eggMode === 'WHOLE' ? wholeEggs : whites} EGGS
+            </div>
+            <div className="text-[11px] font-mono text-slate-400">
+              ~{Math.round(eggMode === 'WHOLE' ? wholeEggs * 6 : whites * 3.6)}g Protein
+            </div>
+          </div>
+          <button
+            onClick={() => eggMode === 'WHOLE' ? setWholeEggs((w) => w + 1) : setWhites((w) => w + 1)}
+            className="w-12 h-12 rounded-lg bg-brand-amber text-obsidian-950 text-xl font-black hover:bg-brand-amberLight active:scale-95"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      {/* Meat Sliders */}
+      <div className="bg-obsidian-800 rounded-xl p-4 border border-obsidian-700">
+        <div className="flex justify-between items-center mb-3">
+          <h2 className="font-condensed font-bold text-lg text-white uppercase">MEAT PORTIONS</h2>
+          <span className="text-xs font-mono text-slate-400">Precision Scale</span>
+        </div>
+
+        <div className="bg-obsidian-900 p-3.5 rounded-xl border border-obsidian-700/60 mb-3">
+          <div className="flex justify-between items-center mb-2">
+            <div>
+              <div className="font-bold text-white text-sm">Chicken Breast</div>
+              <div className="text-xs font-mono text-brand-primary">{chickenProtein}g Protein Logged</div>
+            </div>
+            <div className="font-condensed text-2xl font-bold text-white">{chickenPortionGrams}g</div>
+          </div>
+          <input
+            type="range"
+            min="50"
+            max="600"
+            step="25"
+            value={chickenPortionGrams}
+            onChange={(e) => setChickenPortionGrams(Number(e.target.value))}
+            className="w-full accent-brand-primary cursor-pointer"
+          />
+        </div>
+
+        <div className="bg-obsidian-900 p-3.5 rounded-xl border border-obsidian-700/60">
+          <div className="flex justify-between items-center mb-2">
+            <div>
+              <div className="font-bold text-white text-sm">Lean Ground Beef 90/10</div>
+              <div className="text-xs font-mono text-brand-primary">{beefProtein}g Protein Logged</div>
+            </div>
+            <div className="font-condensed text-2xl font-bold text-white">{beefPortionGrams}g</div>
+          </div>
+          <input
+            type="range"
+            min="50"
+            max="500"
+            step="25"
+            value={beefPortionGrams}
+            onChange={(e) => setBeefPortionGrams(Number(e.target.value))}
+            className="w-full accent-brand-primary cursor-pointer"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+### `app/schedule/page.tsx` (Screen 3: PPL Routine & Rest Day Planner)
+```tsx
+'use client';
+
+import React, { useState } from 'react';
+import { DayScheduleItem } from '@/types/workout';
+
+export default function SchedulePage() {
+  const [days, setDays] = useState<DayScheduleItem[]>([
+    { dayName: 'MON', dayNumber: 21, split: 'PUSH', splitLabel: 'PUSH A' },
+    { dayName: 'TUE', dayNumber: 22, split: 'PULL', splitLabel: 'PULL A' },
+    { dayName: 'WED', dayNumber: 23, split: 'LEGS', splitLabel: 'LEGS A' },
+    { dayName: 'THU', dayNumber: 24, split: 'PUSH', splitLabel: 'PUSH B', isToday: true },
+    { dayName: 'FRI', dayNumber: 25, split: 'PULL', splitLabel: 'PULL B' },
+    { dayName: 'SAT', dayNumber: 26, split: 'LEGS', splitLabel: 'LEGS B' },
+    { dayName: 'SUN', dayNumber: 27, split: 'REST', splitLabel: 'REST' },
+  ]);
+
+  const toggleDayRest = (idx: number) => {
+    const updated = [...days];
+    updated[idx].split = updated[idx].split === 'REST' ? 'PUSH' : 'REST';
+    setDays(updated);
+  };
+
+  return (
+    <div className="p-4 space-y-4">
+      {/* Routine Banner */}
+      <div className="bg-obsidian-800 rounded-xl p-4 border border-obsidian-700/80">
+        <span className="text-[10px] font-mono uppercase bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded border border-brand-primary/30">
+          ACTIVE PROTOCOL
+        </span>
+        <h2 className="text-2xl font-condensed font-black text-white mt-1">PPL × ARNOLD HYBRID</h2>
+        <div className="text-xs text-slate-400 font-mono">Push · Pull · Legs · Push · Pull · Legs · Rest</div>
+      </div>
+
+      {/* 7-Day Matrix */}
+      <div className="bg-obsidian-800 rounded-xl p-4 border border-obsidian-700">
+        <div className="flex justify-between items-center mb-3">
+          <h3 className="font-condensed font-bold text-base text-white uppercase">WEEKLY SPLIT SCHEDULE</h3>
+          <span className="text-[11px] font-mono text-slate-400">Tap day to toggle Rest</span>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1.5">
+          {days.map((day, idx) => {
+            const isRest = day.split === 'REST';
+            return (
+              <button
+                key={idx}
+                onClick={() => toggleDayRest(idx)}
+                className={`flex flex-col items-center py-2.5 px-1 rounded-lg border transition-all ${
+                  day.isToday
+                    ? 'border-brand-primary bg-brand-primary/10'
+                    : isRest
+                    ? 'border-brand-amber/40 bg-brand-amber/5'
+                    : 'border-obsidian-700 bg-obsidian-900'
+                }`}
+              >
+                <span className="text-[10px] font-mono text-slate-400">{day.dayName}</span>
+                <span className="font-condensed text-lg font-bold text-white my-0.5">{day.dayNumber}</span>
+                <span
+                  className={`text-[9px] font-condensed font-bold px-1 rounded uppercase ${
+                    isRest ? 'text-brand-amber bg-brand-amber/20' : 'text-brand-primary bg-brand-primary/15'
+                  }`}
+                >
+                  {day.split}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Save Routine */}
+      <button className="w-full py-3.5 bg-brand-primary text-obsidian-950 font-condensed font-extrabold text-lg uppercase tracking-wider rounded-xl shadow-lg shadow-brand-primary/20 hover:bg-brand-primaryLight transition">
+        💾 Save Routine & Sync Calendar
+      </button>
+    </div>
+  );
+}
+```
+
+### `app/history/page.tsx` (Screen 4: Weekly History & Adherence Calendar)
+```tsx
+'use client';
+
+import React, { useState } from 'react';
+
+export default function HistoryPage() {
+  const [selectedDay, setSelectedDay] = useState(22);
+
+  const historyDays = [
+    { day: 21, name: 'MON', split: 'PUSH', proteinHit: true },
+    { day: 22, name: 'TUE', split: 'PULL', proteinHit: true },
+    { day: 23, name: 'WED', split: 'LEGS', proteinHit: false },
+    { day: 24, name: 'THU', split: 'PUSH', proteinHit: true },
+    { day: 25, name: 'FRI', split: 'PULL', proteinHit: false },
+    { day: 26, name: 'SAT', split: 'LEGS', proteinHit: false },
+    { day: 27, name: 'REST', split: 'REST', proteinHit: false },
+  ];
+
+  return (
+    <div className="p-4 space-y-4">
+      {/* Weekly Stats Grid */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="bg-obsidian-800 p-3 rounded-xl border border-obsidian-700/80">
+          <span className="text-[10px] font-mono uppercase text-slate-400">WORKOUTS</span>
+          <div className="font-condensed text-2xl font-black text-white mt-1">5 <span className="text-slate-500 text-base">/ 6</span></div>
+        </div>
+        <div className="bg-obsidian-800 p-3 rounded-xl border border-obsidian-700/80">
+          <span className="text-[10px] font-mono uppercase text-slate-400">AVG PROTEIN</span>
+          <div className="font-condensed text-2xl font-black text-brand-amber mt-1">194g</div>
+        </div>
+        <div className="bg-obsidian-800 p-3 rounded-xl border border-obsidian-700/80">
+          <span className="text-[10px] font-mono uppercase text-slate-400">EGGS & MEAT</span>
+          <div className="font-condensed text-xl font-black text-brand-primary mt-1">42 Eggs</div>
+          <div className="text-[10px] font-mono text-slate-400">2.8kg Meat</div>
+        </div>
+      </div>
+
+      {/* Interactive Calendar Strip */}
+      <div className="bg-obsidian-800 rounded-xl p-4 border border-obsidian-700">
+        <div className="flex justify-between items-center text-xs font-mono text-slate-400 mb-3">
+          <span>OCT 21 – OCT 27 · CYCLE 04</span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-primary" /> ≥200g
+          </span>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {historyDays.map((item, idx) => (
+            <button
+              key={idx}
+              onClick={() => typeof item.day === 'number' && setSelectedDay(item.day)}
+              className={`p-2 rounded-lg border transition ${
+                selectedDay === item.day ? 'border-brand-primary bg-brand-primary/15' : 'border-obsidian-700/60 bg-obsidian-900'
+              }`}
+            >
+              <span className="text-[10px] font-mono text-slate-400">{item.name}</span>
+              <div className="font-condensed text-lg font-bold text-white">{item.day}</div>
+              <span className="text-[9px] font-condensed font-bold uppercase text-brand-primary">{item.split}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Selected Day Drill-down */}
+      <div className="bg-obsidian-800 rounded-xl p-4 border border-obsidian-700">
+        <div className="flex justify-between items-center mb-3">
+          <div>
+            <span className="text-[10px] font-mono uppercase text-brand-primary">SELECTED SESSION</span>
+            <h3 className="font-condensed font-bold text-xl text-white">TUE, OCT 22 — PULL PROTOCOL A</h3>
+          </div>
+          <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-brand-primary/10 text-brand-primary border border-brand-primary/30">
+            Completed
+          </span>
+        </div>
+
+        <div className="space-y-2 text-xs font-mono border-t border-obsidian-700/60 pt-3 text-slate-300">
+          <div className="flex justify-between"><span>• Barbell Bent-Over Row</span><span className="text-white font-bold">4×8 @ 90kg</span></div>
+          <div className="flex justify-between"><span>• Weighted Pull-Ups</span><span className="text-white font-bold">4×8 @ +15kg</span></div>
+          <div className="flex justify-between"><span>• Cable Face Pulls</span><span className="text-white font-bold">3×15 @ 25kg</span></div>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-obsidian-700/60">
+          <div className="text-[10px] font-mono uppercase text-slate-400 mb-2">EGG & MEAT INTAKE · 198g Protein (99%)</div>
+          <div className="flex flex-wrap gap-2 text-xs font-mono">
+            <span className="bg-obsidian-900 border border-obsidian-700 px-2 py-1 rounded text-brand-amber">🍳 6 Whole + 2 Whites</span>
+            <span className="bg-obsidian-900 border border-obsidian-700 px-2 py-1 rounded text-brand-primary">🍗 350g Chicken</span>
+            <span className="bg-obsidian-900 border border-obsidian-700 px-2 py-1 rounded text-slate-200">🥩 200g Beef</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+## 6. How to Deploy to Vercel
+
+```bash
+# 1. Clone or initialize Next.js project
+npx create-next-app@latest ironpulse --typescript --tailwind --app --eslint
+
+# 2. Copy the files above into their respective paths
+
+# 3. Test locally
+npm run dev
+
+# 4. Deploy to Vercel
+npx vercel
+```
+
+})();
+</script>
+</div>
+<!-- STITCH_THREEJS_END:ANIMATION_11 -->
+</body>
+</html>
