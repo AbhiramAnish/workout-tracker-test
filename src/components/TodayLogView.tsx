@@ -25,6 +25,7 @@ export const TodayLogView: React.FC = () => {
     toggleSetComplete,
     updateSetField,
     addSetToExercise,
+    deleteSetFromExercise,
     addWorkoutExercise,
     restSeconds,
     restActive,
@@ -466,17 +467,18 @@ export const TodayLogView: React.FC = () => {
 
               {/* Set Rows Header */}
               <div className="grid grid-cols-12 gap-1.5 text-[#bbcabf] font-mono-tech text-[10px] uppercase px-1">
-                <span className="col-span-2">Set</span>
+                <span className="col-span-1">Set</span>
                 <span className="col-span-3">Previous</span>
                 <span className="col-span-3 text-center">Weight ({config.weightUnit})</span>
                 <span className="col-span-2 text-center">Reps</span>
-                <span className="col-span-2 text-right">Done</span>
+                <span className="col-span-3 text-right">Done</span>
               </div>
 
               {/* Set Rows */}
               <div className="flex flex-col gap-2">
                 {exercise.sets.map((set, sIdx) => {
                   const isActive = sIdx === activeSetIndex;
+                  const canDelete = sIdx >= 3;
                   return (
                     <div
                       key={set.id}
@@ -489,7 +491,7 @@ export const TodayLogView: React.FC = () => {
                       }`}
                     >
                       <span
-                        className={`col-span-2 font-mono-tech text-[13px] font-bold tabular-nums ${
+                        className={`col-span-1 font-mono-tech text-[13px] font-bold tabular-nums ${
                           set.completed
                             ? 'text-[#4edea3]'
                             : isActive || set.isDropSet
@@ -542,7 +544,20 @@ export const TodayLogView: React.FC = () => {
                         />
                       </div>
 
-                      <div className="col-span-2 flex justify-end">
+                      <div className="col-span-3 flex items-center justify-end gap-1.5">
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => deleteSetFromExercise(exercise.id, set.id)}
+                            aria-label={`Delete set ${set.setNumber}`}
+                            title={`Delete set ${set.setNumber}`}
+                            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#060e20]/80 hover:bg-[#93000a]/60 text-[#bbcabf] hover:text-[#ffb4ab] flex items-center justify-center transition-all active:scale-90 shrink-0"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">
+                              delete_outline
+                            </span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => toggleSetComplete(exercise.id, set.id)}
@@ -551,7 +566,7 @@ export const TodayLogView: React.FC = () => {
                               ? `Mark set ${set.setNumber} incomplete`
                               : `Complete set ${set.setNumber}`
                           }
-                          className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all active:scale-90 ${
+                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center transition-all active:scale-90 shrink-0 ${
                             set.completed
                               ? 'bg-[#4edea3] text-[#003824]'
                               : 'bg-[#2d3449] hover:bg-[#4edea3] hover:text-[#003824] text-[#dae2fd]'

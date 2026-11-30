@@ -523,6 +523,7 @@ interface IronPulseContextValue {
   toggleSetComplete: (exerciseId: string, setId: string) => void;
   updateSetField: (exerciseId: string, setId: string, field: 'weightDisplay' | 'repsDisplay', value: string) => void;
   addSetToExercise: (exerciseId: string) => void;
+  deleteSetFromExercise: (exerciseId: string, setId: string) => void;
   addWorkoutExercise: (name: string, targetMuscle: string, restSeconds: number) => void;
   restSeconds: number;
   restActive: boolean;
@@ -823,6 +824,21 @@ export const IronPulseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
   };
 
+  const deleteSetFromExercise = (exerciseId: string, setId: string) => {
+    setExercises((prev) =>
+      prev.map((ex) => {
+        if (ex.id !== exerciseId) return ex;
+        const targetIndex = ex.sets.findIndex((s) => s.id === setId);
+        // Never allow deleting any of the first 3 sets
+        if (targetIndex < 3 || ex.sets.length <= 3) return ex;
+        const remaining = ex.sets
+          .filter((s) => s.id !== setId)
+          .map((s, idx) => ({ ...s, setNumber: idx + 1 }));
+        return { ...ex, sets: remaining };
+      })
+    );
+  };
+
   const addWorkoutExercise = (name: string, targetMuscle: string, restSec: number) => {
     const newId = `ex-${Date.now()}`;
     setExercises((prev) => [
@@ -1070,6 +1086,7 @@ export const IronPulseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         toggleSetComplete,
         updateSetField,
         addSetToExercise,
+        deleteSetFromExercise,
         addWorkoutExercise,
         restSeconds,
         restActive,
